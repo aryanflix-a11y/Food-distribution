@@ -59,6 +59,14 @@ export default function App() {
               path="/ngo" 
               element={userProfile?.role === 'NGO' ? <NgoDashboard /> : <Navigate to="/" />} 
             />
+            <Route 
+              path="/complete-profile" 
+              element={user && !userProfile ? <div className="p-10 text-center">
+                <h2 className="text-2xl font-bold mb-4">Complete Your Profile</h2>
+                <p className="mb-6">Please sign out and sign up again to choose your role (NGO or Restaurant).</p>
+                <button onClick={() => auth.signOut()} className="px-6 py-2 bg-red-500 text-white rounded-xl">Sign Out</button>
+              </div> : <Navigate to="/" />} 
+            />
           </Routes>
         </AnimatePresence>
       </Layout>
