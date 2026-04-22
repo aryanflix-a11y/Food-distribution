@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- User Rules ---
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role in ['RESTAURANT', 'NGO'] &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20));
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (isOwner(userId) || existing().role == 'RESTAURANT'); // NGOs might need to see restaurant info
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().keys().hasAll(['uid', 'email', 'role']) && incoming().keys().size() >= 3;
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'address', 'phone']);
+    }
+
+    // --- Donation Rules ---
+    function isValidDonation(data) {
+      return data.donorId is string && isValidId(data.donorId) &&
+             data.items is string && data.items.size() <= 500 &&
+             data.status in ['available', 'claimed', 'completed'] &&
+             (!('quantity' in data) || (data.quantity is string && data.quantity.size() <= 50)) &&
+             (!('expiryTime' in data) || (data.expiryTime is string && data.expiryTime.size() <= 100)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 200));
+    }
+
+    match /donations/{donationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && 
+                    incoming().donorId == request.auth.uid && 
+                    isValidDonation(incoming()) &&
+                    incoming().status == 'available';
+      
+      allow update: if isSignedIn() && (
+        // Restaurant owner updating their own donation
+        (existing().donorId == request.auth.uid && 
+         existing().status != 'completed' &&
+         isValidDonation(incoming()) &&
+         incoming().diff(existing()).affectedKeys().hasAny(['items', 'quantity', 'expiryTime', 'status'])) ||
+        
+        // NGO claiming a donation
+        (existing().status == 'available' &&
+         incoming().status == 'claimed' &&
+         incoming().receiverId == request.auth.uid &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'receiverId', 'receiverName', 'updatedAt']))
+      );
+      
+      allow delete: if isSignedIn() && existing().donorId == request.auth.uid && existing().status == 'available';
+    }
+  }
+}
