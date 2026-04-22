@@ -1,3 +1,4 @@
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -27,6 +28,8 @@ export default function Layout({ children, user, userProfile }: LayoutProps) {
           <span className="font-bold text-xl tracking-tight text-slate-800">NgoFood</span>
         </Link>
         <div className="flex items-center gap-6">
+          <Link to="/" className="text-sm font-medium hover:text-emerald-600 transition-colors">Home</Link>
+          <Link to="/about" className="text-sm font-medium hover:text-emerald-600 transition-colors">About</Link>
           {user ? (
             <>
               {userProfile?.role === 'RESTAURANT' && (

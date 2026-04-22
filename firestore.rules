@@ -77,6 +77,16 @@ service cloud.firestore {
       );
       
       allow delete: if isSignedIn() && existing().donorId == request.auth.uid && existing().status == 'available';
+
+      // --- Message Rules ---
+      match /messages/{messageId} {
+        function canChat() {
+          let donation = get(/databases/$(database)/documents/donations/$(donationId)).data;
+          return isSignedIn() && (donation.donorId == request.auth.uid || donation.receiverId == request.auth.uid);
+        }
+
+        allow read, create: if canChat();
+      }
     }
   }
 }

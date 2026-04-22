@@ -1,6 +1,6 @@
 {
-  "name": "NgoFood",
-  "description": "A platform connecting restaurants with surplus food to NGOs for efficient redistribution.",
+  "name": "NgoFood Network",
+  "description": "Real-time surplus food redistribution platform connecting restaurants and hotels with verified NGOs through live coordination chat and smart dashboards.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

@@ -1,19 +1,80 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from './lib/firebase';
+import Landing from './components/Landing';
 import Auth from './components/Auth';
 import RestaurantDashboard from './components/RestaurantDashboard';
 import NgoDashboard from './components/NgoDashboard';
-import Landing from './components/Landing';
+import About from './pages/About';
+import Tracking from './pages/Tracking';
+import Communication from './pages/Communication';
+import RestaurantNewListing from './pages/RestaurantNewListing';
+import { auth, db } from './lib/firebase';
 import Layout from './components/Layout';
 import { motion, AnimatePresence } from 'motion/react';
+import { collection, getDocs, addDoc, doc, getDoc } from 'firebase/firestore';
 
 export default function App() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Seeding demo data if DB is empty
+  useEffect(() => {
+    const seedData = async () => {
+      const snap = await getDocs(collection(db, 'donations'));
+      if (snap.empty) {
+        const demoDonations = [
+          {
+            donorId: 'demo-1',
+            donorName: 'The Grand Plaza',
+            items: 'Assorted Continental Dinner',
+            quantity: '40 Servings',
+            expiryTime: 'In 3 Hours',
+            location: 'Grand Plaza North Gate',
+            foodTemp: 'Hot (68°C)',
+            deliveryTime: 'Within 15 mins',
+            foodType: 'Cooked Meal',
+            foodCondition: 'Freshly Cooked',
+            status: 'available',
+            createdAt: new Date().toISOString()
+          },
+          {
+            donorId: 'demo-2',
+            donorName: 'Baker\'s Delight',
+            items: 'Whole Wheat Breads & Pastries',
+            quantity: '25 Units',
+            expiryTime: 'Tomorrow Morning',
+            location: 'Central Mall Basement',
+            foodTemp: 'Ambient (25°C)',
+            deliveryTime: 'Ready to dispatch',
+            foodType: 'Bakery / Sweets',
+            foodCondition: 'Packaged (Untouched)',
+            status: 'available',
+            createdAt: new Date().toISOString()
+          },
+          {
+            donorId: 'demo-3',
+            donorName: 'Spice Route',
+            items: 'Vegetable Biryani & Curries',
+            quantity: '15 KG',
+            expiryTime: 'Tonight 11 PM',
+            location: 'Kitchen Exit, MG Road',
+            foodTemp: 'Hot (72°C)',
+            deliveryTime: 'In 20 Mins',
+            foodType: 'Cooked Meal',
+            foodCondition: 'Prepared (2 hrs ago)',
+            status: 'available',
+            createdAt: new Date().toISOString()
+          }
+        ];
+        for (const d of demoDonations) {
+          await addDoc(collection(db, 'donations'), d);
+        }
+      }
+    };
+    seedData();
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -50,10 +111,17 @@ export default function App() {
         <AnimatePresence mode="wait">
           <Routes>
             <Route path="/" element={<Landing user={user} userProfile={userProfile} />} />
-            <Route path="/auth" element={!user ? <Auth /> : <Navigate to="/" />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/tracking" element={<Tracking />} />
+            <Route path="/communication" element={<Communication />} />
+            <Route path="/auth" element={!user ? <Auth /> : (userProfile ? <Navigate to="/" /> : <Navigate to="/complete-profile" />)} />
             <Route 
               path="/restaurant" 
               element={userProfile?.role === 'RESTAURANT' ? <RestaurantDashboard /> : <Navigate to="/" />} 
+            />
+            <Route 
+              path="/restaurant/new-listing" 
+              element={userProfile?.role === 'RESTAURANT' ? <RestaurantNewListing /> : <Navigate to="/" />} 
             />
             <Route 
               path="/ngo" 

@@ -34,6 +34,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["donorId", "items", "status", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message between donor and receiver",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "text", "timestamp"]
     }
   },
   "firestore": {
@@ -44,6 +56,10 @@
     "/donations/{donationId}": {
       "schema": "Donation",
       "description": "Food donation listings"
+    },
+    "/donations/{donationId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages for a specific donation"
     }
   }
 }

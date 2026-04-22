@@ -1,17 +1,23 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { collection, addDoc, query, where, onSnapshot, updateDoc, doc, deleteDoc, orderBy } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, Package, Clock, MapPin, Trash2, CheckCircle2, History } from 'lucide-react';
+import { Plus, Package, Clock, MapPin, Trash2, CheckCircle2, History, ShieldCheck, MessageSquare } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { Link } from 'react-router-dom';
+import Chat from './Chat';
 
 export default function RestaurantDashboard() {
   const [items, setItems] = useState('');
   const [quantity, setQuantity] = useState('');
   const [expiry, setExpiry] = useState('');
   const [location, setLocation] = useState('');
+  const [foodTemp, setFoodTemp] = useState('');
+  const [deliveryTime, setDeliveryTime] = useState('');
+  const [foodType, setFoodType] = useState('Cooked Meal');
   const [donations, setDonations] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeChat, setActiveChat] = useState<{ id: string, name: string } | null>(null);
 
   useEffect(() => {
     if (!auth.currentUser) return;
@@ -33,11 +39,15 @@ export default function RestaurantDashboard() {
     try {
       await addDoc(collection(db, 'donations'), {
         donorId: auth.currentUser.uid,
-        donorName: auth.currentUser.displayName || 'Restaurant',
+        donorName: auth.currentUser.displayName || 'The Grand Plaza',
         items,
         quantity,
         expiryTime: expiry,
         location,
+        foodTemp,
+        deliveryTime,
+        foodType,
+        contact: auth.currentUser.email,
         status: 'available',
         createdAt: new Date().toISOString()
       });
@@ -45,6 +55,8 @@ export default function RestaurantDashboard() {
       setQuantity('');
       setExpiry('');
       setLocation('');
+      setFoodTemp('');
+      setDeliveryTime('');
     } catch (err) {
       console.error(err);
     } finally {
@@ -66,65 +78,31 @@ export default function RestaurantDashboard() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <div className="lg:col-span-4 space-y-6">
-        <div className="bg-white p-8 rounded-[32px] shadow-xl shadow-slate-100 border border-slate-100 sticky top-24">
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-            <Plus className="text-emerald-500" /> List Surplus
-          </h2>
-          <form onSubmit={handlePost} className="space-y-5">
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-1 mb-1 block">Food Items</label>
-              <input 
-                type="text" 
-                required 
-                value={items}
-                onChange={e => setItems(e.target.value)}
-                placeholder="e.g. 10 Biryani Packs, 5 Pizzas"
-                className="w-full px-5 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-1 mb-1 block">Quantity</label>
-                <input 
-                  type="text" 
-                  value={quantity}
-                  onChange={e => setQuantity(e.target.value)}
-                  placeholder="5kg / 10 packs"
-                  className="w-full px-5 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-1 mb-1 block">Best Before</label>
-                <input 
-                  type="text" 
-                  value={expiry}
-                  onChange={e => setExpiry(e.target.value)}
-                  placeholder="2 hours / 10 PM"
-                  className="w-full px-5 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest pl-1 mb-1 block">Pickup Address</label>
-              <div className="relative">
-                <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
-                <input 
-                  type="text" 
-                  value={location}
-                  onChange={e => setLocation(e.target.value)}
-                  placeholder="Store floor, Building"
-                  className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-              </div>
-            </div>
-            <button 
-              type="submit" 
-              disabled={loading}
-              className="w-full py-4 bg-emerald-500 text-white rounded-2xl font-bold shadow-lg shadow-emerald-100 hover:bg-emerald-600 transition-all disabled:opacity-50"
-            >
-              Post Listing
-            </button>
-          </form>
+        <div className="bg-slate-900 text-white p-10 rounded-[48px] shadow-2xl space-y-8 sticky top-24 overflow-hidden group">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/20 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2 group-hover:scale-150 transition-transform duration-1000" />
+          
+          <div className="space-y-4 relative z-10">
+            <h2 className="text-4xl font-black tracking-tight leading-[1.1]">
+              Share Your <span className="text-emerald-400">Inventory</span>
+            </h2>
+            <p className="text-slate-400 text-sm font-medium leading-relaxed">
+              Open the detailed manifest form to share food specs, 
+              temperature, and pickup timing with local NGOs.
+            </p>
+          </div>
+
+          <Link 
+            to="/restaurant/new-listing"
+            className="w-full py-6 bg-emerald-500 text-white rounded-[24px] font-black text-xl hover:bg-emerald-600 hover:scale-[1.03] active:scale-[0.97] transition-all flex items-center justify-center gap-4 shadow-xl shadow-emerald-900/50 relative z-10"
+          >
+            <Plus size={28} /> List New Items
+          </Link>
+
+          <div className="pt-6 border-t border-white/10 space-y-4 relative z-10">
+             <div className="flex items-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+               <ShieldCheck size={14} className="text-emerald-400" /> Professional Grade
+             </div>
+          </div>
         </div>
       </div>
 
@@ -168,9 +146,11 @@ export default function RestaurantDashboard() {
                     </div>
                     <div className="space-y-1">
                       <h3 className="font-bold text-lg">{d.items}</h3>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400 text-xs font-medium">
-                        <span className="flex items-center gap-1"><Clock size={14} /> Exp: {d.expiryTime}</span>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400 text-[10px] font-medium uppercase tracking-tight">
                         <span className="flex items-center gap-1 font-bold text-emerald-600 capitalize">• {d.status}</span>
+                        <span>Exp: {d.expiryTime}</span>
+                        <span>Temp: {d.foodTemp}</span>
+                        <span>Type: {d.foodType}</span>
                       </div>
                       {d.receiverName && (
                         <p className="text-xs font-bold bg-amber-50 text-amber-700 inline-block px-3 py-1 rounded-full mt-2">
@@ -182,12 +162,21 @@ export default function RestaurantDashboard() {
                   
                   <div className="flex items-center gap-3">
                     {d.status === 'claimed' && (
-                      <button 
-                        onClick={() => markCompleted(d.id)}
-                        className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-xs font-bold hover:bg-emerald-600 flex items-center gap-2"
-                      >
-                        <CheckCircle2 size={16} /> Handed Over
-                      </button>
+                      <>
+                        <button 
+                          onClick={() => setActiveChat({ id: d.id, name: d.items })}
+                          className="p-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors"
+                          title="Chat with NGO"
+                        >
+                          <MessageSquare size={20} />
+                        </button>
+                        <button 
+                          onClick={() => markCompleted(d.id)}
+                          className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-xs font-bold hover:bg-emerald-600 flex items-center gap-2"
+                        >
+                          <CheckCircle2 size={16} /> Handed Over
+                        </button>
+                      </>
                     )}
                     {d.status === 'available' && (
                       <button 
@@ -204,6 +193,16 @@ export default function RestaurantDashboard() {
           </AnimatePresence>
         </div>
       </div>
+
+      <AnimatePresence>
+        {activeChat && (
+          <Chat 
+            donationId={activeChat.id} 
+            donationName={activeChat.name} 
+            onClose={() => setActiveChat(null)} 
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
